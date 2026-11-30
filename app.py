@@ -167,6 +167,17 @@ def create_account(display_email: str, password: str) -> None:
         save_accounts(accounts)
 
 
+def clear_account(email: str) -> bool:
+    key = normalize_email(email)
+    with _store_lock:
+        accounts = load_accounts()
+        if key not in accounts:
+            return False
+        del accounts[key]
+        save_accounts(accounts)
+        return True
+
+
 def password_matches(stored_hash: str, password: str) -> bool:
     try:
         return check_password_hash(stored_hash, password)
@@ -1848,6 +1859,7 @@ def people_view(
             "name": person["name"],
             "email": person["email"],
             "self": normalize_email(person["email"]) == me,
+            "has_password": find_account(person["email"]) is not None,
         }
         for person in sorted(
             people.values(),
@@ -1918,6 +1930,23 @@ def remove_person():
         return people_view(errors=["That email is not on the sign-in list."])
     label = removed["name"].strip() or removed["email"]
     session["people_notice"] = f"{label} was removed from the sign-in list."
+    return redirect(url_for("people"))
+
+
+@app.post("/admin/people/reset-password")
+def reset_person_password():
+    email = request.form.get("email", "").strip()
+    if not email or len(email) > 200 or not EMAIL_RE.fullmatch(email):
+        return people_view(errors=["Enter an email address."])
+    person = allowed_person(email)
+    if person is None:
+        return people_view(errors=["That email is not on the sign-in list."])
+    if not clear_account(email):
+        return people_view(errors=["That person is already using the starter password."])
+    label = person["name"].strip() or person["email"]
+    session["people_notice"] = (
+        f"Password reset for {label}. They can sign in with the shared starter password and choose a new one."
+    )
     return redirect(url_for("people"))
 
 
