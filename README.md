@@ -89,6 +89,10 @@ Each questionnaire is a folder under `questionnaires/`. The folder name is the l
 
 A questionnaire needs two files. `respondents.txt` is optional.
 
+### Design one offline
+
+Open [builder/index.html](builder/index.html) in a browser. No server is required. Set the title, instructions, statuses, and services, then download the zip. Unzip it and copy that folder into `questionnaires/`. The copy is off (`"enabled": false`) until you turn it on in admin. To change one later, open its `config.json` and `instructions.md` in the builder and download again. The builder does not write into `questionnaires/` itself.
+
 ### config.json
 
 ```json

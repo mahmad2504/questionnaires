@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Question editor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --brand: #79aa3b;
+      --brand-hover: #6a9634;
+      --brand-ink: #0b0c07;
+      --brand-deep: #3f5c16;
+      --brand-soft: #eef4e2;
+      --stone-50: #f8f9f5;
+      --stone-100: #eeefeb;
+      --stone-200: #d6d8d1;
+      --stone-300: #c5c8c0;
+      --stone-500: #62645e;
+      --stone-600: #4e504b;
+      --stone-700: #3a3c37;
+      --stone-800: #21221d;
+      --stone-900: #151712;
+      --red-50: #fef2f2;
+      --red-800: #991b1b;
+      --shadow: 0 1px 2px rgb(21 23 18 / 6%);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--stone-50);
+      color: var(--stone-900);
+      font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+    }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    header, main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
+    header { padding: 32px 0 8px; }
+    h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 1.05rem; }
+    .lead { margin: 8px 0 0; max-width: 68ch; color: var(--stone-600); }
+    .layout {
+      display: grid;
+      gap: 20px;
+      padding: 20px 0 48px;
+    }
+    @media (min-width: 980px) {
+      .layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+      .preview-wrap { position: sticky; top: 16px; }
+    }
+    .card, .preview {
+      background: #fff;
+      border: 1px solid var(--stone-200);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card { padding: 20px; margin-bottom: 16px; }
+    .card h2 + p, .hint { margin: 6px 0 0; color: var(--stone-500); font-size: 0.9rem; }
+    label, .field-label { display: block; margin-top: 14px; font-size: 0.9rem; font-weight: 600; color: var(--stone-700); }
+    input[type="text"], textarea, select {
+      width: 100%;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border: 1px solid var(--stone-300);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid rgba(121, 170, 59, 0.45);
+      border-color: var(--brand);
+    }
+    .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    .row input[type="text"] { margin-top: 0; }
+    .icon-btn, .text-btn, .primary {
+      border-radius: 8px;
+      border: 1px solid var(--stone-300);
+      background: #fff;
+      color: var(--stone-700);
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .icon-btn { padding: 8px 10px; }
+    .text-btn:hover, .icon-btn:hover, .primary:hover { background: var(--stone-50); }
+    .text-btn:disabled, .icon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .primary {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: var(--brand-ink);
+    }
+    .primary:hover { background: var(--brand-hover); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-weight: 600; color: var(--stone-700); }
+    .check input { width: 16px; height: 16px; accent-color: var(--brand); }
+    .errors {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--red-50);
+      color: var(--red-800);
+      font-size: 0.9rem;
+    }
+    .errors ul { margin: 8px 0 0; padding-left: 1.2rem; }
+    .note {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--brand-soft);
+      color: var(--brand-deep);
+      font-size: 0.9rem;
+    }
+    .preview { padding: 18px; }
+    .preview h3 { margin: 0; font-size: 1.25rem; }
+    .preview .instructions {
+      margin-top: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--stone-200);
+      white-space: pre-wrap;
+      color: var(--stone-800);
+    }
+    .preview .block { margin-top: 14px; }
+    .preview .choice {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 6px;
+      padding: 8px 10px;
+      border: 1px solid var(--stone-200);
+      border-radius: 8px;
+      background: #fff;
+      font-size: 0.92rem;
+    }
+    .fake {
+      margin-top: 6px;
+      min-height: 38px;
+      padding: 8px 10px;
+      border: 1px solid var(--stone-300);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--stone-500);
+    }
+    .fake.tall { min-height: 88px; }
+    .empty { margin-top: 8px; color: var(--stone-500); font-size: 0.9rem; }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Question editor</h1>
+    <p class="lead">Design a questionnaire on this computer, then download a zip. Unzip it and copy the folder into <code>questionnaires</code>. It stays off until you turn it on in admin.</p>
+  </header>
+  <main class="layout">
+    <div>
+      <section class="card">
+        <h2>Questionnaire</h2>
+        <label for="slug">Folder name</label>
+        <input id="slug" type="text" maxlength="80" spellcheck="false" placeholder="release-checklist" autocomplete="off">
+        <p class="hint">Letters, numbers, and single hyphens. This becomes the link <code>/q/folder-name</code>.</p>
+        <label for="title">Title</label>
+        <input id="title" type="text" autocomplete="off">
+        <label for="label">Short label</label>
+        <input id="label" type="text" placeholder="Status update" autocomplete="off">
+        <p class="hint">Shown next to the logo. Leave blank to use Responses.</p>
+        <label for="start">Start</label>
+        <input id="start" type="text" spellcheck="false" placeholder="YYYY-MM-DD or YYYY-MM-DDTHH:MM" autocomplete="off">
+        <label for="deadline">Deadline</label>
+        <input id="deadline" type="text" spellcheck="false" placeholder="YYYY-MM-DD or YYYY-MM-DDTHH:MM" autocomplete="off">
+      </section>
+
+      <section class="card">
+        <h2>Instructions</h2>
+        <p class="hint">Markdown shown above the questions. Headings, lists, and links are fine.</p>
+        <label for="instructions">instructions.md</label>
+        <textarea id="instructions"></textarea>
+      </section>
+
+      <section class="card">
+        <h2>Status choices</h2>
+        <p class="hint">Status stays on every form. Done or Completed locks that person’s reply. If neither is listed, the app adds Completed.</p>
+        <div id="statuses"></div>
+        <button class="text-btn" type="button" id="add-status">Add status</button>
+      </section>
+
+      <section class="card">
+        <h2>Services</h2>
+        <p class="hint">Optional. Leave this empty to skip the access question.</p>
+        <div id="services"></div>
+        <button class="text-btn" type="button" id="add-service">Add service</button>
+        <label class="check" for="use-results">
+          <input id="use-results" type="checkbox">
+          Ask for a result on each service
+        </label>
+        <div id="results-wrap" hidden>
+          <p class="hint">A Done or Completed status requires one result for every service.</p>
+          <div id="results"></div>
+          <button class="text-btn" type="button" id="add-result">Add result</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Save</h2>
+        <p class="hint">The download is turned off. Copy the folder into <code>questionnaires</code>, then turn it on in admin when you want replies.</p>
+        <div class="actions">
+          <button class="primary" type="button" id="download">Download zip</button>
+          <button class="text-btn" type="button" id="open-files">Open existing files</button>
+          <input id="file-input" type="file" accept=".json,.md,application/json,text/markdown" multiple hidden>
+        </div>
+        <div id="message"></div>
+      </section>
+    </div>
+
+    <aside class="preview-wrap">
+      <div class="preview">
+        <p class="hint" style="margin-top:0">Preview</p>
+        <div id="preview"></div>
+      </div>
+    </aside>
+  </main>
+  <script>
+    var SLUG_RE = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/;
+    var RESERVED = { CON: 1, PRN: 1, AUX: 1, NUL: 1 };
+    for (var n = 1; n <= 9; n += 1) {
+      RESERVED["COM" + n] = 1;
+      RESERVED["LPT" + n] = 1;
+    }
+    var state = {
+      slug: "",
+      title: "",
+      label: "",
+      instructions: "",
+      start: "",
+      deadline: "",
+      statuses: ["Done", "In progress", "Blocked"],
+      services: [],
+      useResults: false,
+      results: []
+    };
+
+    function esc(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function validMoment(value) {
+      var match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/.exec(value);
+      if (!match) return false;
+      var year = Number(match[1]);
+      var month = Number(match[2]);
+      var day = Number(match[3]);
+      var hour = match[4] === undefined ? 0 : Number(match[4]);
+      var minute = match[5] === undefined ? 0 : Number(match[5]);
+      if (hour > 23 || minute > 59) return false;
+      var date = new Date(year, month - 1, day, hour, minute);
+      return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+    }
+
+    function cleanedList(items) {
+      var cleaned = [];
+      items.forEach(function (item) {
+        var text = String(item || "").trim();
+        if (text) cleaned.push(text);
+      });
+      return cleaned;
+    }
+
+    function listProblems(items, label, maxCount) {
+      var problems = [];
+      var seen = {};
+      if (items.length > maxCount) problems.push(label + " can list at most " + maxCount + ".");
+      items.forEach(function (item) {
+        if (item.length > 120) problems.push(label + " entries must be 120 characters or fewer.");
+        if (seen[item]) problems.push(label + " has a repeated entry: " + item + ".");
+        seen[item] = true;
+      });
+      return problems;
+    }
+
+    function bindField(id, key) {
+      var el = document.getElementById(id);
+      el.addEventListener("input", function () {
+        state[key] = el.value;
+        renderPreview();
+      });
+    }
+
+    function renderStringList(container, items, kind) {
+      if (!items.length) {
+        container.innerHTML = "<p class=\"empty\">None yet.</p>";
+        return;
+      }
+      container.innerHTML = items.map(function (item, index) {
+        return (
+          "<div class=\"row\">" +
+            "<input type=\"text\" data-list=\"" + kind + "\" data-index=\"" + index + "\" value=\"" + esc(item) + "\" aria-label=\"" + kind + " " + (index + 1) + "\">" +
+            "<button class=\"icon-btn\" type=\"button\" data-move=\"" + kind + "\" data-index=\"" + index + "\" data-dir=\"-1\"" + (index === 0 ? " disabled" : "") + ">Up</button>" +
+            "<button class=\"icon-btn\" type=\"button\" data-move=\"" + kind + "\" data-index=\"" + index + "\" data-dir=\"1\"" + (index === items.length - 1 ? " disabled" : "") + ">Down</button>" +
+            "<button class=\"icon-btn\" type=\"button\" data-remove=\"" + kind + "\" data-index=\"" + index + "\">Remove</button>" +
+          "</div>"
+        );
+      }).join("");
+    }
+
+    function choiceBlock(legend, choices, inputType) {
+      if (!choices.length) return "";
+      return (
+        "<div class=\"block\"><div class=\"field-label\">" + esc(legend) + "</div>" +
+        choices.map(function (choice) {
+          return "<div class=\"choice\"><input type=\"" + inputType + "\" disabled> <span>" + esc(choice) + "</span></div>";
+        }).join("") +
+        "</div>"
+      );
+    }
+
+    function renderPreview() {
+      var title = state.title.trim() || "Untitled questionnaire";
+      var services = cleanedList(state.services);
+      var results = cleanedList(state.results);
+      var statuses = cleanedList(state.statuses);
+      var html = "<h3>" + esc(title) + "</h3>";
+      if (state.instructions.trim()) {
+        html += "<div class=\"instructions\">" + esc(state.instructions) + "</div>";
+      }
+      if (state.useResults && services.length && results.length) {
+        html += services.map(function (service) {
+          return choiceBlock(service, results, "radio");
+        }).join("");
+      } else if (services.length) {
+        html += choiceBlock("Which of these services can you access?", services, "checkbox");
+      }
+      html += "<div class=\"block\"><div class=\"field-label\">Update</div><div class=\"fake tall\"></div><p class=\"hint\">Optional.</p></div>";
+      html += "<div class=\"block\"><div class=\"field-label\">Links</div><div class=\"fake\">https://</div><p class=\"hint\">Optional.</p></div>";
+      html += choiceBlock("Status", statuses, "radio");
+      if (state.slug.trim()) html += "<p class=\"hint\">Folder: questionnaires/" + esc(state.slug.trim()) + "/</p>";
+      document.getElementById("preview").innerHTML = html;
+    }
+
+    function renderAll() {
+      renderStringList(document.getElementById("statuses"), state.statuses, "statuses");
+      renderStringList(document.getElementById("services"), state.services, "services");
+      renderStringList(document.getElementById("results"), state.results, "results");
+      document.getElementById("results-wrap").hidden = !state.useResults;
+      document.getElementById("use-results").checked = state.useResults;
+      renderPreview();
+    }
+
+    function moveItem(list, index, dir) {
+      var next = index + dir;
+      if (next < 0 || next >= list.length) return;
+      var item = list[index];
+      list.splice(index, 1);
+      list.splice(next, 0, item);
+    }
+
+    function clearMessage() {
+      document.getElementById("message").innerHTML = "";
+    }
+
+    function showMessage(kind, lines) {
+      var box = document.getElementById("message");
+      if (!lines.length) {
+        box.innerHTML = "";
+        return;
+      }
+      if (kind === "error") {
+        box.innerHTML = "<div class=\"errors\" role=\"alert\"><p>Fix the following before downloading.</p><ul>" +
+          lines.map(function (line) { return "<li>" + esc(line) + "</li>"; }).join("") +
+          "</ul></div>";
+        return;
+      }
+      box.innerHTML = "<div class=\"note\">" + lines.map(esc).join("<br>") + "</div>";
+    }
+
+    function buildConfig() {
+      var errors = [];
+      var slug = state.slug.trim();
+      if (!SLUG_RE.test(slug) || slug.length > 80 || RESERVED[slug.toUpperCase()]) {
+        errors.push("Folder name must use letters, numbers, and single hyphens.");
+      }
+      var title = state.title.trim();
+      if (!title) errors.push("Title is required.");
+      var statuses = cleanedList(state.statuses);
+      if (!statuses.length) errors.push("Add at least one status.");
+      var seenStatus = {};
+      statuses.forEach(function (status) {
+        if (seenStatus[status]) errors.push("Status choices cannot repeat.");
+        seenStatus[status] = true;
+      });
+      var services = cleanedList(state.services);
+      var results = state.useResults ? cleanedList(state.results) : [];
+      errors = errors.concat(listProblems(services, "Services", 40));
+      if (state.useResults) {
+        if (!services.length) errors.push("Add a service before asking for results.");
+        if (!results.length) errors.push("Add at least one result, or turn results off.");
+        errors = errors.concat(listProblems(results, "Results", 40));
+      }
+      if (state.start.trim() && !validMoment(state.start.trim())) {
+        errors.push("Start must be YYYY-MM-DD or YYYY-MM-DDTHH:MM.");
+      }
+      if (state.deadline.trim() && !validMoment(state.deadline.trim())) {
+        errors.push("Deadline must be YYYY-MM-DD or YYYY-MM-DDTHH:MM.");
+      }
+      if (errors.length) return { errors: errors };
+      var config = { title: title, statuses: statuses, enabled: false };
+      var labelText = state.label.trim();
+      if (labelText) config.label = labelText;
+      if (services.length) config.services = services;
+      if (results.length) config.service_results = results;
+      if (state.start.trim()) config.start = state.start.trim();
+      if (state.deadline.trim()) config.deadline = state.deadline.trim();
+      var ordered = { title: config.title };
+      if (config.label) ordered.label = config.label;
+      ordered.statuses = config.statuses;
+      if (config.services) ordered.services = config.services;
+      if (config.service_results) ordered.service_results = config.service_results;
+      if (config.start) ordered.start = config.start;
+      if (config.deadline) ordered.deadline = config.deadline;
+      ordered.enabled = false;
+      return { slug: slug, config: ordered, errors: [] };
+    }
+
+    function crc32(bytes) {
+      var crc = 0xffffffff;
+      for (var i = 0; i < bytes.length; i += 1) {
+        crc ^= bytes[i];
+        for (var bit = 0; bit < 8; bit += 1) {
+          var mask = -(crc & 1);
+          crc = (crc >>> 1) ^ (0xedb88320 & mask);
+        }
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function u16(value) {
+      return [value & 255, (value >>> 8) & 255];
+    }
+
+    function u32(value) {
+      return [value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255];
+    }
+
+    function concat(parts) {
+      var size = 0;
+      parts.forEach(function (part) { size += part.length; });
+      var out = new Uint8Array(size);
+      var offset = 0;
+      parts.forEach(function (part) {
+        out.set(part, offset);
+        offset += part.length;
+      });
+      return out;
+    }
+
+    function zipFiles(files) {
+      var encoder = new TextEncoder();
+      var now = new Date();
+      var dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
+      var dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+      var locals = [];
+      var centrals = [];
+      var offset = 0;
+      files.forEach(function (file) {
+        var name = encoder.encode(file.name);
+        var data = encoder.encode(file.data);
+        var crc = file.data ? crc32(data) : 0;
+        var local = concat([
+          Uint8Array.from([0x50, 0x4b, 0x03, 0x04]),
+          Uint8Array.from(u16(20)),
+          Uint8Array.from(u16(0)),
+          Uint8Array.from(u16(0)),
+          Uint8Array.from(u16(dosTime)),
+          Uint8Array.from(u16(dosDate)),
+          Uint8Array.from(u32(crc)),
+          Uint8Array.from(u32(data.length)),
+          Uint8Array.from(u32(data.length)),
+          Uint8Array.from(u16(name.length)),
+          Uint8Array.from(u16(0)),
+          name,
+          data
+        ]);
+        var central = concat([
+          Uint8Array.from([0x50, 0x4b, 0x01, 0x02]),
+          Uint8Array.from(u16(20)),
+          Uint8Array.from(u16(20)),
+          Uint8Array.from(u16(0)),
+          Uint8Array.from(u16(0)),
+          Uint8Array.from(u16(dosTime)),
+          Uint8Array.from(u16(dosDate)),
+          Uint8Array.from(u32(crc)),
+          Uint8Array.from(u32(data.length)),
+          Uint8Array.from(u32(data.length)),
+          Uint8Array.from(u16(name.length)),
+          Uint8Array.from(u16(0)),
+          Uint8Array.from(u16(0)),
+          Uint8Array.from(u16(0)),
+          Uint8Array.from(u16(0)),
+          Uint8Array.from(u32(file.dir ? 0x10 : 0)),
+          Uint8Array.from(u32(offset)),
+          name
+        ]);
+        locals.push(local);
+        centrals.push(central);
+        offset += local.length;
+      });
+      var centralDir = concat(centrals);
+      var end = concat([
+        Uint8Array.from([0x50, 0x4b, 0x05, 0x06]),
+        Uint8Array.from(u16(0)),
+        Uint8Array.from(u16(0)),
+        Uint8Array.from(u16(files.length)),
+        Uint8Array.from(u16(files.length)),
+        Uint8Array.from(u32(centralDir.length)),
+        Uint8Array.from(u32(offset)),
+        Uint8Array.from(u16(0))
+      ]);
+      return concat(locals.concat([centralDir, end]));
+    }
+
+    function instructionsText() {
+      var text = state.instructions.replace(/\r\n/g, "\n");
+      if (!text) return "\n";
+      return text.endsWith("\n") ? text : text + "\n";
+    }
+
+    function downloadZip() {
+      var built = buildConfig();
+      if (built.errors.length) {
+        showMessage("error", built.errors);
+        return;
+      }
+      var folder = built.slug + "/";
+      var bytes = zipFiles([
+        { name: folder, data: "", dir: true },
+        { name: folder + "config.json", data: JSON.stringify(built.config, null, 2) + "\n" },
+        { name: folder + "instructions.md", data: instructionsText() }
+      ]);
+      var blob = new Blob([bytes], { type: "application/zip" });
+      var link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = built.slug + ".zip";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+      showMessage("ok", [
+        "Downloaded " + built.slug + ".zip.",
+        "Copy the " + built.slug + " folder into questionnaires. It stays off until you turn it on in admin."
+      ]);
+    }
+
+    function applyConfig(config) {
+      if (!config || typeof config !== "object" || Array.isArray(config)) {
+        throw new Error("config.json must contain an object.");
+      }
+      state.title = typeof config.title === "string" ? config.title : "";
+      state.label = typeof config.label === "string" ? config.label : "";
+      state.start = typeof config.start === "string" ? config.start : "";
+      state.deadline = typeof config.deadline === "string" ? config.deadline : "";
+      state.statuses = Array.isArray(config.statuses) && config.statuses.length
+        ? config.statuses.map(function (item) { return typeof item === "string" ? item : ""; })
+        : ["Done", "In progress", "Blocked"];
+      state.services = Array.isArray(config.services)
+        ? config.services.map(function (item) { return typeof item === "string" ? item : ""; })
+        : [];
+      state.results = Array.isArray(config.service_results)
+        ? config.service_results.map(function (item) { return typeof item === "string" ? item : ""; })
+        : [];
+      state.useResults = state.results.length > 0;
+      document.getElementById("title").value = state.title;
+      document.getElementById("label").value = state.label;
+      document.getElementById("start").value = state.start;
+      document.getElementById("deadline").value = state.deadline;
+      var notes = ["Opened config.json. The download stays turned off."];
+      if (config.enabled === true) notes.push("The file you opened is turned on. People will not see the new copy until you turn it on in admin.");
+      renderAll();
+      showMessage("ok", notes);
+    }
+
+    function slugFromFile(file) {
+      var path = file.webkitRelativePath || "";
+      var parts = path.split(/[/\\]/);
+      if (parts.length < 2) return "";
+      return parts[parts.length - 2];
+    }
+
+    document.getElementById("use-results").addEventListener("change", function (event) {
+      state.useResults = event.target.checked;
+      if (state.useResults && !state.results.length) state.results = ["Success", "Failed"];
+      renderAll();
+    });
+
+    document.body.addEventListener("input", function (event) {
+      clearMessage();
+      var input = event.target;
+      if (!input.dataset.list) return;
+      state[input.dataset.list][Number(input.dataset.index)] = input.value;
+      renderPreview();
+    });
+
+    document.body.addEventListener("click", function (event) {
+      var button = event.target.closest("button");
+      if (!button || button.id === "download" || button.id === "open-files") return;
+      clearMessage();
+      if (button.dataset.move) {
+        moveItem(state[button.dataset.move], Number(button.dataset.index), Number(button.dataset.dir));
+        renderAll();
+        return;
+      }
+      if (button.dataset.remove) {
+        state[button.dataset.remove].splice(Number(button.dataset.index), 1);
+        renderAll();
+      }
+    });
+
+    document.getElementById("add-status").addEventListener("click", function () {
+      state.statuses.push("");
+      renderAll();
+    });
+    document.getElementById("add-service").addEventListener("click", function () {
+      state.services.push("");
+      renderAll();
+    });
+    document.getElementById("add-result").addEventListener("click", function () {
+      state.results.push("");
+      renderAll();
+    });
+
+    document.getElementById("download").addEventListener("click", downloadZip);
+    document.getElementById("open-files").addEventListener("click", function () {
+      document.getElementById("file-input").click();
+    });
+    document.getElementById("file-input").addEventListener("change", function (event) {
+      var files = Array.prototype.slice.call(event.target.files || []);
+      event.target.value = "";
+      if (!files.length) return;
+      var pending = files.length;
+      var failed = false;
+      var sawConfig = false;
+      files.forEach(function (file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          pending -= 1;
+          var name = file.name.toLowerCase();
+          var text = String(reader.result || "").replace(/^\uFEFF/, "");
+          try {
+            if (name === "config.json") {
+              sawConfig = true;
+              var folder = slugFromFile(file);
+              if (SLUG_RE.test(folder)) {
+                state.slug = folder;
+                document.getElementById("slug").value = folder;
+              }
+              applyConfig(JSON.parse(text));
+            } else if (name === "instructions.md") {
+              state.instructions = text;
+              document.getElementById("instructions").value = state.instructions;
+              renderPreview();
+            }
+          } catch (err) {
+            failed = true;
+            showMessage("error", ["Could not read " + file.name + "."]);
+          }
+          if (!pending && !failed && !sawConfig) {
+            showMessage("ok", ["Opened the selected files. The download stays turned off."]);
+          }
+        };
+        reader.onerror = function () {
+          pending -= 1;
+          failed = true;
+          showMessage("error", ["Could not read " + file.name + "."]);
+        };
+        reader.readAsText(file);
+      });
+    });
+
+    bindField("slug", "slug");
+    bindField("title", "title");
+    bindField("label", "label");
+    bindField("instructions", "instructions");
+    bindField("start", "start");
+    bindField("deadline", "deadline");
+    renderAll();
+  </script>
+</body>
+</html>
